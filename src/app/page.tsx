@@ -2,90 +2,104 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Sparkles, GraduationCap, Users } from 'lucide-react';
+import { ArrowRight, Sparkles, GraduationCap, Users, Mic, History as HistoryIcon, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { verifySession } from './actions/session';
 
 export default function Home() {
   const router = useRouter();
-  const [isVerifying, setIsVerifying] = useState(false);
+  const [studentSessionId, setStudentSessionId] = useState('');
+  const [isJoining, setIsJoining] = useState(false);
 
   const handleStudentJoin = async () => {
-    const id = prompt("Enter 6-character Session ID to join:");
-    if (!id) return;
+    if (!studentSessionId) return;
+    setIsJoining(true);
 
-    setIsVerifying(true);
-    const isValid = await verifySession(id);
-    setIsVerifying(false);
-
+    const isValid = await verifySession(studentSessionId);
     if (isValid) {
-      router.push(`/classroom/${id.toLowerCase()}`);
+      // Save to local storage for student history
+      const joined = JSON.parse(localStorage.getItem('joined_sessions') || '[]');
+      if (!joined.includes(studentSessionId.toUpperCase())) {
+        joined.push(studentSessionId.toUpperCase());
+        localStorage.setItem('joined_sessions', JSON.stringify(joined));
+      }
+      router.push(`/classroom/${studentSessionId.toUpperCase()}`);
     } else {
-      alert("Invalid Session ID or session no longer exists.");
+      alert("Invalid session code or classroom does not exist.");
+      setIsJoining(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 flex flex-col items-center justify-center relative overflow-hidden">
-      {/* Background Decor */}
-      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-blue-500/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none" />
+    <div className="min-h-screen bg-slate-950 text-slate-50 relative overflow-hidden flex flex-col items-center justify-center p-6">
+      {/* Background Accents */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10">
+        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/10 blur-[120px] rounded-full" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-600/10 blur-[120px] rounded-full" />
+      </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="z-10 text-center max-w-3xl px-6"
-      >
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-sm font-medium text-slate-300 mb-8">
-          <Sparkles className="w-4 h-4 text-emerald-400" />
-          Next.js App Router Edition
+      <main className="max-w-4xl w-full text-center space-y-12">
+        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700">
+          <h1 className="text-5xl md:text-7xl font-black tracking-tight leading-tight">
+            Inclusive <span className="bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">Classroom</span> for Every Student
+          </h1>
+          <p className="text-xl md:text-2xl text-slate-400 font-medium max-w-2xl mx-auto">
+            Breaking barriers with real-time Gondi/Toda translation, sign language visuals, and braille output.
+          </p>
         </div>
 
-        <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight mb-6">
-          Real-Time Inclusive <br />
-          <span className="bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
-            Classroom Platform
-          </span>
-        </h1>
-
-        <p className="text-lg md:text-xl text-slate-400 mb-12 max-w-2xl mx-auto leading-relaxed">
-          Broadcasting live educational lectures seamlessly translating speech into Text, Sign Language, Braille, and Tribal dialects in parallel.
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-xl mx-auto">
-          <button
-            onClick={() => router.push('/dashboard')}
-            className="group relative p-1 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 transition-all shadow-[0_0_40px_rgba(59,130,246,0.3)] hover:shadow-[0_0_60px_rgba(59,130,246,0.5)]"
-          >
-            <div className="bg-slate-900 rounded-xl px-6 py-8 h-full flex flex-col items-center justify-center transition-colors group-hover:bg-slate-900/80">
-              <GraduationCap className="w-12 h-12 text-blue-400 mb-4" />
-              <h2 className="text-2xl font-bold text-white mb-2">Teacher Login</h2>
-              <p className="text-sm text-slate-400 mb-4">Start broadcasting a live lecture</p>
-              <div className="flex items-center text-blue-400 font-semibold group-hover:translate-x-1 transition-transform">
-                Enter Dashboard <ArrowRight className="w-4 h-4 ml-2" />
-              </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+          {/* Teacher Portal Card */}
+          <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-800 p-8 rounded-[32px] hover:border-emerald-500/30 transition-all group relative overflow-hidden shadow-2xl">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-[80px] group-hover:bg-emerald-500/10 transition-all" />
+            <div className="mb-6 inline-flex p-4 bg-emerald-500/10 rounded-2xl">
+              <Mic className="w-8 h-8 text-emerald-400" />
             </div>
-          </button>
+            <h2 className="text-2xl font-bold mb-4">Teacher Portal</h2>
+            <p className="text-slate-400 mb-8 text-sm leading-relaxed">
+              Start a live lecture session with full accessibility streaming and auto-archiving.
+            </p>
+            <button
+              onClick={() => router.push('/dashboard')}
+              className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-bold text-lg transition-all shadow-lg hover:shadow-emerald-500/20 flex items-center justify-center gap-2 group/btn"
+            >
+              Start Broadcasting <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-all" />
+            </button>
+          </div>
 
-          <button
-            onClick={handleStudentJoin}
-            disabled={isVerifying}
-            className="group relative p-1 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 transition-all shadow-[0_0_40px_rgba(16,185,129,0.2)] hover:shadow-[0_0_60px_rgba(16,185,129,0.4)] disabled:opacity-50"
-          >
-            <div className="bg-slate-900 rounded-xl px-6 py-8 h-full flex flex-col items-center justify-center transition-colors group-hover:bg-slate-900/80">
-              <Users className="w-12 h-12 text-emerald-400 mb-4" />
-              <h2 className="text-2xl font-bold text-white mb-2">{isVerifying ? 'Verifying...' : 'Student Login'}</h2>
-              <p className="text-sm text-slate-400 mb-4">Join an active classroom session</p>
-              <div className="flex items-center text-emerald-400 font-semibold group-hover:translate-x-1 transition-transform">
-                Join Session <ArrowRight className="w-4 h-4 ml-2" />
-              </div>
+          {/* Student Access Card */}
+          <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-800 p-8 rounded-[32px] hover:border-blue-500/30 transition-all group relative overflow-hidden shadow-2xl">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600/5 blur-[80px] group-hover:bg-blue-600/10 transition-all" />
+            <div className="mb-6 inline-flex p-4 bg-blue-600/10 rounded-2xl">
+              <Users className="w-8 h-8 text-blue-400" />
             </div>
-          </button>
+            <h2 className="text-2xl font-bold mb-4">Student Classroom</h2>
+            <div className="space-y-4">
+              <input
+                type="text"
+                placeholder="ENTER CLASSROOM CODE"
+                value={studentSessionId}
+                onChange={(e) => setStudentSessionId(e.target.value.toUpperCase())}
+                className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-5 py-4 text-center font-mono text-xl tracking-[0.3em] font-bold text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all placeholder:text-slate-700 placeholder:text-xs placeholder:tracking-widest"
+              />
+              <button
+                onClick={handleStudentJoin}
+                disabled={isJoining}
+                className="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl font-bold text-lg transition-all shadow-lg hover:shadow-blue-600/20 flex items-center justify-center gap-2"
+              >
+                {isJoining ? <Loader2 className="w-6 h-6 animate-spin" /> : "Join Classroom"}
+              </button>
+
+              <button
+                onClick={() => router.push('/student/dashboard')}
+                className="text-slate-500 hover:text-blue-400 text-xs font-bold uppercase tracking-widest transition-all p-2 flex items-center justify-center gap-2 mx-auto"
+              >
+                <HistoryIcon className="w-3.5 h-3.5" /> View Session History
+              </button>
+            </div>
+          </div>
         </div>
-
-      </motion.div>
+      </main>
     </div>
   );
 }
-
-
