@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSocket } from '@/hooks/useSocket';
 import { useRouter } from 'next/navigation';
 import { Mic, MicOff, Users, ArrowRight } from 'lucide-react';
+import { createSession } from '../actions/session';
 
 export default function TeacherDashboard() {
     const router = useRouter();
@@ -91,18 +92,29 @@ export default function TeacherDashboard() {
         };
     }, []);
 
-    const toggleRecording = () => {
+    const toggleRecording = async () => {
         if (!recognitionRef.current) return;
 
-        if (isRecording) {
+        if (isRecordingRef.current) {
             recognitionRef.current.stop();
             setIsRecording(false);
         } else {
+            // First time or resuming, ensure session is created in the database
+            const created = await createSession(sessionIdRef.current);
+            if (!created) {
+                alert("Failed to create session in the database.");
+                return;
+            }
+
             setTranscript('');
-            recognitionRef.current.start();
-            setIsRecording(true);
-            // Join the room as teacher
-            socket?.emit('join-session', sessionId);
+            try {
+                recognitionRef.current.start();
+                setIsRecording(true);
+                // Join the room as teacher
+                socketRef.current?.emit('join-session', sessionIdRef.current);
+            } catch (e) {
+                // Ignore if it's already started
+            }
         }
     };
 

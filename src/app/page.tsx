@@ -1,11 +1,29 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Sparkles, GraduationCap } from 'lucide-react';
+import { ArrowRight, Sparkles, GraduationCap, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { verifySession } from './actions/session';
 
 export default function Home() {
   const router = useRouter();
+  const [isVerifying, setIsVerifying] = useState(false);
+
+  const handleStudentJoin = async () => {
+    const id = prompt("Enter 6-character Session ID to join:");
+    if (!id) return;
+
+    setIsVerifying(true);
+    const isValid = await verifySession(id);
+    setIsVerifying(false);
+
+    if (isValid) {
+      router.push(`/classroom/${id.toLowerCase()}`);
+    } else {
+      alert("Invalid Session ID or session no longer exists.");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-50 flex flex-col items-center justify-center relative overflow-hidden">
@@ -50,15 +68,13 @@ export default function Home() {
           </button>
 
           <button
-            onClick={() => {
-              const id = prompt("Enter 6-character Session ID to join:");
-              if (id) router.push(`/classroom/${id.toLowerCase()}`);
-            }}
-            className="group relative p-1 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 transition-all shadow-[0_0_40px_rgba(16,185,129,0.2)] hover:shadow-[0_0_60px_rgba(16,185,129,0.4)]"
+            onClick={handleStudentJoin}
+            disabled={isVerifying}
+            className="group relative p-1 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 transition-all shadow-[0_0_40px_rgba(16,185,129,0.2)] hover:shadow-[0_0_60px_rgba(16,185,129,0.4)] disabled:opacity-50"
           >
             <div className="bg-slate-900 rounded-xl px-6 py-8 h-full flex flex-col items-center justify-center transition-colors group-hover:bg-slate-900/80">
               <Users className="w-12 h-12 text-emerald-400 mb-4" />
-              <h2 className="text-2xl font-bold text-white mb-2">Student Login</h2>
+              <h2 className="text-2xl font-bold text-white mb-2">{isVerifying ? 'Verifying...' : 'Student Login'}</h2>
               <p className="text-sm text-slate-400 mb-4">Join an active classroom session</p>
               <div className="flex items-center text-emerald-400 font-semibold group-hover:translate-x-1 transition-transform">
                 Join Session <ArrowRight className="w-4 h-4 ml-2" />
@@ -72,25 +88,4 @@ export default function Home() {
   );
 }
 
-// Ensure lucide icon renders correctly inline
-function Users(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  );
-}
+
