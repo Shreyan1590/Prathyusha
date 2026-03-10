@@ -1,0 +1,68 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  role      String   // 'TEACHER' | 'STUDENT'
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model Lecture {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  sessionId  String    @unique
+  lecturer   String    
+  lecturerId String?   
+  topic      String
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
+  
+  transcriptions Transcription[]
+  translations   Translation[]
+  brailleLogs    BrailleLog[]
+  signLogs       SignLanguageLog[]
+}
+
+model Transcription {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  lectureId    String   @db.ObjectId
+  originalText String
+  timestamp    DateTime @default(now())
+  lecture      Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+}
+
+model Translation {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  lectureId      String   @db.ObjectId
+  language       String
+  translatedText String
+  timestamp      DateTime @default(now())
+  lecture        Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+}
+
+model BrailleLog {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  lectureId   String   @db.ObjectId
+  brailleText String
+  timestamp   DateTime @default(now())
+  lecture     Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+}
+
+model SignLanguageLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  lectureId String   @db.ObjectId
+  word      String
+  gestureId String
+  timestamp DateTime @default(now())
+  lecture   Lecture  @relation(fields: [lectureId], references: [id], onDelete: Cascade)
+}

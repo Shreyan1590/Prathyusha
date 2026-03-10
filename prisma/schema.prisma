@@ -19,12 +19,15 @@ model User {
 }
 
 model Lecture {
-  id        String    @id @default(auto()) @map("_id") @db.ObjectId
-  sessionId String    @unique
-  lecturer  String    
-  topic     String
-  startedAt DateTime  @default(now())
-  endedAt   DateTime?
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  sessionId  String    @unique
+  lecturer   String    
+  lecturerId String?   
+  topic      String
+  summary    String?   
+  notes      String?   
+  startedAt  DateTime  @default(now())
+  endedAt    DateTime?
   
   transcriptions Transcription[]
   translations   Translation[]

@@ -13,11 +13,15 @@ import BraillePanel from '@/components/containers/BraillePanel';
 import type { TribalLanguage } from '@/processing/tribalDictionary';
 import type { GestureSequence } from '@/processing/signMapper';
 
+import { getSessionData } from '@/app/actions/session';
+
 export default function ClassroomDashboard() {
     const params = useParams();
     const router = useRouter();
     const sessionId = params.id as string;
     const { socket, isConnected } = useSocket();
+
+    const [lectureInfo, setLectureInfo] = useState<{ lecturer: string, topic: string } | null>(null);
 
     // Active States for 4 Panels
     const [transcriptionStream, setTranscriptionStream] = useState('');
@@ -36,6 +40,29 @@ export default function ClassroomDashboard() {
     });
 
     const [currentGestureSequence, setCurrentGestureSequence] = useState<GestureSequence[]>([]);
+
+    useEffect(() => {
+        const fetchHistory = async () => {
+            const data = await getSessionData(sessionId);
+            if (data) {
+                setLectureInfo({ lecturer: data.lecturer, topic: data.topic });
+                setTranscriptionHistory((data.transcriptions as any[]).map(t => t.originalText).slice(-20));
+                setBrailleHistory((data.brailleLogs as any[]).map(b => b.brailleText).slice(-20));
+
+                // Categorize translations
+                const newTribalData = { ...tribalData };
+                (data.translations as any[]).forEach(tr => {
+                    const lang = tr.language as TribalLanguage;
+                    if (newTribalData[lang]) {
+                        newTribalData[lang].history.push(tr.translatedText);
+                        if (newTribalData[lang].history.length > 20) newTribalData[lang].history.shift();
+                    }
+                });
+                setTribalData(newTribalData);
+            }
+        };
+        fetchHistory();
+    }, [sessionId]);
 
     useEffect(() => {
         if (socket && isConnected) {
@@ -128,10 +155,10 @@ export default function ClassroomDashboard() {
                     </button>
                     <div>
                         <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
-                            Inclusive Classroom
+                            {lectureInfo?.topic || 'Inclusive Classroom'}
                         </h1>
                         <p className="text-slate-400 text-sm font-medium tracking-wide">
-                            SESSION ID: <span className="text-emerald-400 font-mono">{sessionId.toUpperCase()}</span>
+                            LECTURER: <span className="text-blue-400">{lectureInfo?.lecturer || '...'}</span> | SESSION ID: <span className="text-emerald-400 font-mono">{sessionId.toUpperCase()}</span>
                         </p>
                     </div>
                 </div>
